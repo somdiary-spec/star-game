@@ -134,8 +134,8 @@ function act(){if(open){open=false}else if(driving){if(driving.position.y>.5)ret
 else{const s=spot();if(s=='car'){driving=nearV();me.visible=false}else if(places[s])places[s].use();else if(s){open=s;for(const k in keys)keys[k]=0}}
 for(const id of ['closet','store','clinic'])$(id).style.display=open==id?'block':'none'}
 function near(x,z,r){return Math.hypot(me.position.x-x,me.position.z-z)<r}
-function spot(){return me.scale.x>10?'giant':nearV()?'car':near(WX,WZ,3)?'closet':near(3,11,2.5)?'store':near(-12,11,2.5)?'clinic':Object.keys(places).find(k=>near(places[k].x,places[k].z,3.5))||''}
-function press(k){hit(k);if(k=='KeyE')act();if(k=='KeyM')$('map').style.display=$('map').style.display=='block'?'none':'block';if(k=='Space'&&!driving&&!open&&me.position.y<=0)vy=me.position.x>2000?14:10}
+function spot(){return me.scale.x>10||me.scale.x<.5?'giant':nearV()?'car':near(WX,WZ,3)?'closet':near(3,11,2.5)?'store':near(-12,11,2.5)?'clinic':Object.keys(places).find(k=>near(places[k].x,places[k].z,3.5))||''}
+function press(k){hit(k);if(k=='KeyE')act();if(k=='KeyM')$('map').style.display=$('map').style.display=='block'?'none':'block';if(k=='Space'&&!driving&&!open&&me.position.y<=0)vy=(me.position.x>2000?14:10)*(me.scale.x<.5?.15:1)}
 onkeydown=e=>{if(/Arrow|Space/.test(e.code))e.preventDefault();if(!e.repeat)press(e.code);keys[e.code]=1};
 onkeyup=e=>keys[e.code]=0;onblur=()=>{for(const k in keys)keys[k]=0};
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();press(k);keys[k]=1};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0});
@@ -175,7 +175,7 @@ place('news','신문 배달',-45,14,'#eee','#6b7fd7',()=>{job={type:'신문',lef
 place('hospital','병원',45,-14,'#fff','#ff6b81',()=>{me.scale.setScalar(1);say('🩺 진찰 끝! 아주 건강해요')});
 place('disco','디스코장',45,14,'#5b3f8c','#ff5ac8',()=>{party=!party;say(party?'🪩 춤추자!':'파티 끝!')});
 place('tv','방송국',0,-36,'#cfe8ff','#43325c',()=>say('📺 속보! 말랑마을 주민이 별 '+got+'개를 먹었습니다'));
-place('giant','거대화 기계',22,32,'#b8f2c9','#7c6cff',()=>grid('거대화 기계',[[3,'3배'],[100,'100배'],[1,'원래 크기']].map(([n,label])=>({label,fn(){me.scale.setScalar(n);$('bag').style.display='none';say(n>1?n+'배 거인이 됐어요!':'원래 크기로 돌아왔어요')}})),1));
+place('giant','거대화 기계',22,32,'#b8f2c9','#7c6cff',()=>grid('거대화 기계',[[3,'3배'],[100,'100배'],[.01,'100배 작게'],[1,'원래 크기']].map(([n,label])=>({label,fn(){me.scale.setScalar(n);$('bag').style.display='none';say(n<1?'100배 작아졌어요! E를 누르면 어디서든 되돌릴 수 있어요':n>1?n+'배 거인이 됐어요!':'원래 크기로 돌아왔어요')}})),1));
 // 지도: 누르면 바로 이동
 function go(n,x,z){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{b.blur();if(driving){driving.position.y=0;act()}me.position.set(x,0,z);$('map').style.display='none'};$('map').appendChild(b)}
 go('우리 집',-12,-8);go('옷 가게',3,11);go('성형외과',-12,11);go('비행기',3,33);go('헬리콥터',-15,33);Object.values(places).forEach(p=>go(p.name,p.x,p.z));go('광산',-294,-156);
@@ -383,7 +383,7 @@ const ph=t%14,sig=ph<6?2:ph<8?1:0;lamps.forEach(l=>l.forEach((b,i)=>b.material.c
 const who=driving||me;
 let dx=(keys.ArrowRight||0)-(keys.ArrowLeft||0),dz=(keys.ArrowDown||0)-(keys.ArrowUp||0);if(open)dx=dz=0;
 const moving=dx||dz;
-if(moving){const n=Math.hypot(dx,dz),v=(driving?driving.userData.v:me.scale.x>10?60:6)*dt;who.position.x+=dx/n*v;who.position.z+=dz/n*v;
+if(moving){const n=Math.hypot(dx,dz),v=(driving?driving.userData.v:me.scale.x>10?60:me.scale.x<.5?.6:6)*dt;who.position.x+=dx/n*v;who.position.z+=dz/n*v;
 let diff=Math.atan2(dx,dz)-who.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));who.rotation.y+=diff*Math.min(1,dt*10);wob+=dt*11}
 if(who.position.y<5&&(driving||me.scale.x<10))collide(who.position,driving?1:0);
 if(driving&&driving.userData.fly){const u=driving.userData;driving.position.y=Math.max(0,Math.min(40,driving.position.y+(keys.Space?12:-6)*dt));u.spin.rotation[u.axis]+=dt*25}
@@ -401,7 +401,7 @@ head.scale.lerp(new THREE.Vector3(1,1,1),dt*6);
 const p=who.position,inside=Math.abs(p.x-HX)<5&&Math.abs(p.z-HZ)<4;roofM.opacity=inside?.08:1;roof.castShadow=!inside;
 const msg=got==stars.length?'🎉 별을 모두 먹었어요!':open?'':driving?'E를 눌러 내리기':({car:'E를 눌러 자동차 타기',closet:'E를 눌러 옷장 열기',store:'E를 눌러 옷 가게 들어가기',clinic:'E를 눌러 성형외과 들어가기'})[spot()]||'';
 const m2=extra(dt)||msg;$('tip').textContent=m2;$('tip').style.display=m2?'block':'none';
-const far=cam.aspect<1?1.5:1;const huge=!driving&&me.scale.x>10,k=far*(driving?1.5:huge?28:me.scale.x>1?1.8:1);cam.far=huge?4000:500;cam.updateProjectionMatrix();S.fog.near=huge?800:70;S.fog.far=huge?3000:260;cam.position.lerp(new THREE.Vector3(p.x,p.y+12*k,p.z+13*k),Math.min(1,dt*8));cam.lookAt(p.x,p.y+(driving?1:me.scale.x),p.z);
+const far=cam.aspect<1?1.5:1;const huge=!driving&&me.scale.x>10,tiny=!driving&&me.scale.x<.5,k=far*(driving?1.5:tiny?.012:huge?28:me.scale.x>1?1.8:1);cam.near=tiny?.002:.1;cam.far=huge?4000:tiny?40:500;cam.updateProjectionMatrix();S.fog.near=huge?800:70;S.fog.far=huge?3000:260;cam.position.lerp(new THREE.Vector3(p.x,p.y+12*k,p.z+13*k),Math.min(1,dt*8));cam.lookAt(p.x,p.y+(driving?1:me.scale.x),p.z);
 R.render(S,cam);requestAnimationFrame(loop)}
 cam.position.set(-12,12,5);requestAnimationFrame(loop);
 </script><div id="pv"><div id="pvWin"><div id="pvHead"><span id="pvTitle"></span><button id="pvClose">닫기</button></div>
