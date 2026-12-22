@@ -23,6 +23,16 @@ button{font:inherit;color:#43325c;border:2px solid #43325c;border-radius:12px;ba
 #knob{position:absolute;left:32px;top:32px;width:50px;height:50px;border-radius:50%;background:#ffe57a;border:3px solid #43325c;pointer-events:none}
 body{-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.panel{z-index:2}
 @media (pointer:coarse){#joy{display:block}#arrows,#help{display:none}#hp{top:calc(66px + env(safe-area-inset-top,0px))}}
+#pv{display:none;position:fixed;inset:0;z-index:5;background:#43325c99;align-items:center;justify-content:center}
+#pvWin{background:#fff;border:3px solid #43325c;border-radius:18px;padding:10px;width:min(540px,94vw);max-height:92%;overflow:auto;touch-action:pan-y;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#pvHead{width:100%;display:flex;justify-content:space-between;align-items:center}
+#pvView{width:200px;height:250px;background:#cfeeff;border-radius:14px}
+#pvSide{flex:1;min-width:220px}
+#pvGrid{display:grid;grid-template-columns:repeat(3,1fr)}
+#pvGrid button{font-size:12px;padding:3px}
+#pvGrid button.on{background:#9be7d8;border-width:4px}
+#pvGrid img{display:block;width:48px;height:48px;margin:auto}
+#pvInfo{min-height:40px;margin:6px 0;font-size:14px}
 </style></head><body>
 <div id="joy"><div id="knob"></div></div>
 <div class="box" id="score"></div>
@@ -30,7 +40,7 @@ body{-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-c
 <div class="box" id="tip"></div>
 <div id="flash"></div><canvas id="mini" width="110" height="110"></canvas><div class="box" id="hp"></div><div class="box panel" id="bag"></div><div class="box panel" id="map">어디로 갈까요?<br></div><div class="box panel" id="closet"></div><div class="box panel" id="store">옷 가게 (별로 사요)<br></div><div class="box panel" id="clinic">성형외과<br></div>
 <div class="pad" id="arrows" style="left:12px;grid-template-columns:repeat(3,52px)"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div>
-<div class="pad" style="right:12px;grid-template-columns:repeat(2,58px)"><button data-k="KeyF">공격</button><button data-k="KeyG">마법</button><button data-k="KeyI">가방</button><button data-k="KeyK">스킬</button><button data-k="KeyM">지도</button><button data-k="KeyE">E</button><button data-k="Space">점프</button></div>
+<div class="pad" style="right:12px;grid-template-columns:repeat(2,58px)"><button data-k="KeyF">공격</button><button data-k="KeyG">마법</button><button data-k="KeyI">가방</button><button data-k="KeyK">스킬</button><button data-k="KeyM">지도</button><button data-k="KeyE">E</button><button data-k="Space">점프</button><button id="pvBtn">꾸미기</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -394,4 +404,83 @@ const m2=extra(dt)||msg;$('tip').textContent=m2;$('tip').style.display=m2?'block
 const far=cam.aspect<1?1.5:1;const huge=!driving&&me.scale.x>10,k=far*(driving?1.5:huge?28:me.scale.x>1?1.8:1);cam.far=huge?4000:500;cam.updateProjectionMatrix();S.fog.near=huge?800:70;S.fog.far=huge?3000:260;cam.position.lerp(new THREE.Vector3(p.x,p.y+12*k,p.z+13*k),Math.min(1,dt*8));cam.lookAt(p.x,p.y+(driving?1:me.scale.x),p.z);
 R.render(S,cam);requestAnimationFrame(loop)}
 cam.position.set(-12,12,5);requestAnimationFrame(loop);
+</script><div id="pv"><div id="pvWin"><div id="pvHead"><span id="pvTitle"></span><button id="pvClose">닫기</button></div>
+<canvas id="pvView"></canvas><div id="pvSide"><div id="pvGrid"></div><div id="pvInfo"></div><button id="pvDo"></button></div></div></div>
+<script>
+// 꾸미기 미리보기 창
+(()=>{
+const W={'나무 검':[5,15],'철 검':[15,30],'전투 도끼':[25,42],'다이아 검':[40,60]};
+const pr=new THREE.WebGLRenderer({canvas:$('pvView'),alpha:true,antialias:true});
+pr.setPixelRatio(Math.min(devicePixelRatio,2));pr.setSize(200,250,false);
+const sc=new THREE.Scene(),pc=new THREE.PerspectiveCamera(35,.8,.1,50);
+pc.position.set(0,2,7.2);pc.lookAt(0,1.45,0);
+sc.add(new THREE.HemisphereLight('#fff','#777',1.1));
+let model=null,opened=false,mode='all',sel=null,tryOn={},tryW='',spin=0,note='';
+function rebuild(){
+  if(model)sc.remove(model);
+  Object.values(worn).forEach(g=>g.userData.pv=1);if(held)held.userData.pv=1;
+  const ai=body.children.indexOf(arms[1]);
+  model=body.clone(true);
+  const arm=model.children[ai];
+  [model,arm].forEach(p=>p.children.filter(c=>c.userData.pv).forEach(c=>p.remove(c)));
+  model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.set(1,1,1);
+  arm.rotation.x=0;
+  for(const n in tryOn)if(tryOn[n])C[n][1](group(0,0,0,model));
+  if(W3[tryW]){const h=group(0,-.5,.15,arm);h.rotation.x=1.2;W3[tryW](h)}
+  sc.add(model);
+}
+const has=n=>inv.find(a=>a.n==n);
+function draw(){
+  const list=[];
+  if(mode!='weapon')for(const n in C)list.push({n,c:true,price:C[n][0]});
+  if(mode!='clothes')for(const n in W)list.push({n,c:false,price:W[n][0]});
+  $('pvTitle').textContent=(mode=='clothes'?'의류 상점':mode=='weapon'?'무기 상점':'내 꾸미기')+'　지갑 ⭐'+(got-spent);
+  const g=$('pvGrid');g.textContent='';
+  for(const it of list){
+    const b=g.appendChild(document.createElement('button'));
+    const own=it.c?owned[it.n]:has(it.n),using=it.c?worn[it.n]:weapon.n==it.n;
+    if(it.c?tryOn[it.n]:tryW==it.n)b.className='on';
+    b.innerHTML='<img alt="" src="'+thumb(it.n,it.c?C[it.n][1]:W3[it.n])+'">'+it.n+'<br>'+(using?'✔ 착용 중':own?'보유':'⭐'+it.price);
+    b.onclick=()=>{b.blur();note='';sel=it;
+      if(it.c)tryOn[it.n]=!tryOn[it.n];else tryW=tryW==it.n?'':it.n;
+      rebuild();draw()};
+  }
+  const d=$('pvDo'),info=$('pvInfo');
+  if(!sel){d.style.display='none';info.textContent='물건을 누르면 착용한 모습이 보여요';return}
+  const n=sel.n,own=sel.c?owned[n]:has(n),using=sel.c?!!worn[n]:weapon.n==n;
+  const shopOk=mode==(sel.c?'clothes':'weapon');
+  info.textContent=note||n+(sel.c?'':' (공격 '+W[n][1]+')')+(own?'':' · ⭐'+sel.price);
+  d.style.display='';
+  d.disabled=(!own&&!shopOk)||(!sel.c&&using);
+  d.textContent=own?(using?(sel.c?'벗기':'착용 중'):(sel.c?'입기':'장착하기')):shopOk?'구매하기 ⭐'+sel.price:(sel.c?'옷 가게':'무기 상점')+'에서 살 수 있어요';
+}
+$('pvDo').onclick=()=>{
+  const n=sel.n;
+  if(!(sel.c?owned[n]:has(n))){
+    if(got-spent<sel.price){note='별이 모자라요';return draw()}
+    if(!sel.c&&inv.length>=20){note='가방이 꽉 찼어요';return draw()}
+    buy(sel.price);
+    if(sel.c)owned[n]=1;else give({i:n=='전투 도끼'?'🪓':'🗡️',n,atk:W[n][1],type:'w'});
+  }else if(sel.c&&worn[n]){wear(n,false);tryOn[n]=false;rebuild();return draw()}
+  if(sel.c){wear(n,true);tryOn[n]=true}else{weapon=has(n);hold();tryW=n}
+  note='';rebuild();draw();
+};
+function loop(){if(!opened)return;spin+=.012;model.rotation.y=Math.sin(spin)*2.6;pr.render(sc,pc);requestAnimationFrame(loop)}
+function openPv(m){
+  mode=m;sel=null;note='';for(const k in keys)keys[k]=0;
+  tryOn={};for(const n in worn)tryOn[n]=true;tryW=weapon.n;
+  $('bag').style.display='none';$('pv').style.display='flex';
+  rebuild();draw();spin=0;if(!opened){opened=true;loop()}
+}
+function closePv(){opened=false;$('pv').style.display='none'}
+$('pvClose').onclick=closePv;
+$('pvBtn').onclick=()=>{$('pvBtn').blur();openPv('all')};
+addEventListener('keydown',e=>{
+  if(opened){e.stopImmediatePropagation();e.preventDefault();if(e.code=='Escape'||e.code=='KeyP'||e.code=='KeyE')closePv()}
+  else if(e.code=='KeyP'&&!e.repeat)openPv('all');
+},true);
+places.store.use=()=>openPv('clothes');
+const oldShop=shop;
+shop=title=>title=='무기 상점'?openPv('weapon'):oldShop(title);
+})();
 </script></body></html>
