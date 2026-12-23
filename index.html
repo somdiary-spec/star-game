@@ -472,6 +472,15 @@ const msg=got==stars.length?'🎉 별을 모두 먹었어요!':open?'':driving?'
 const m2=extra(dt)||msg;$('tip').textContent=m2;$('tip').style.display=m2?'block':'none';
 const far=cam.aspect<1?1.5:1;const huge=!driving&&me.scale.x>10,tiny=!driving&&me.scale.x<.5,k=far*(driving?1.5:tiny?.012:huge?28:me.scale.x>1?1.8:1);cam.near=tiny?.002:.1;cam.far=huge?4000:tiny?40:500;cam.updateProjectionMatrix();S.fog.near=huge?800:70;S.fog.far=huge?3000:260;cam.position.lerp(new THREE.Vector3(p.x,p.y+12*k,p.z+13*k),Math.min(1,dt*8));cam.lookAt(p.x,p.y+(driving?1:me.scale.x),p.z);
 R.render(S,cam);requestAnimationFrame(loop)}
+// ===== 날개 슬라임 (광산에서만 날아다니고, 낮에도 나와요) =====
+const flySl=[],FWN='날개 반쪽';
+for(let n=0;n<10;n++){const g=group(0,0,0);ball(1,pk(['#ffe9a8','#c9f2ff','#ffd1f0']),0,.8,0,g).scale.y=.8;[-.3,.3].forEach(x=>ball(.14,'#2b1d3a',x,1,.9,g));[-1,1].forEach(a=>{const w=ball(.7,'#ffffff',a*1.1,1.3,-.2,g);w.scale.set(.15,1,.6);w.userData.wing=a});const[x,z]=pk(open_);g.position.set(x,2,z);flySl.push({g,hp:60,max:60,star:8,fly:true,ph:Math.random()*6})}
+const hs1=hurtSlime;hurtSlime=function(s,dmg){hs1(s,dmg);if(!s.fly||s.g.visible)return;const q=s.g.position;drops.push({it:{i:'🪽',n:FWN,sell:0},m:ball(.45,'#fff6a0',q.x,1,q.z)});say('🪽 날개 반쪽이 떨어졌어요! 2개를 모으면 날 수 있어요');setTimeout(()=>{const[x,z]=pk(open_);s.g.position.set(x,2,z);s.hp=s.max;s.g.visible=true},20000)};
+const hit4=hit;hit=function(k){const live=flySl.filter(s=>s.g.visible);mobs.push(...live);try{return hit4(k)}finally{live.forEach(s=>mobs.splice(mobs.indexOf(s),1))}};
+const extra5=extra;extra=function(dt){const r=extra5(dt),p=(driving||me).position;
+for(const s of flySl){if(!s.g.visible)continue;const q=s.g.position,d=Math.hypot(p.x-q.x,p.z-q.z);s.g.children.forEach(c=>{if(c.userData.wing)c.rotation.z=c.userData.wing*(.5+Math.sin(t*14+s.ph)*.5)});if(d>50)continue;const a=d<16&&!morph?Math.atan2(p.x-q.x,p.z-q.z):Math.sin(t*.5+s.ph)*3;s.g.rotation.y=a;if(d>1.2){q.x+=Math.sin(a)*2.2*dt;q.z+=Math.cos(a)*2.2*dt}q.x=Math.max(X(1),Math.min(X(W-2),q.x));q.z=Math.max(Z(1),Math.min(Z(39),q.z));mazePush(q,0);q.y=1.6+Math.sin(t*2+s.ph)*.9;if(d<1.8&&!driving&&!morph&&p.y<2&&q.y<2.2&&t>hurtAt)hurt(q)}
+if(!flyOwned&&inv.filter(a=>a.n==FWN).length>=2){for(let k=0;k<2;k++)inv.splice(inv.findIndex(a=>a.n==FWN),1);flyOwned=true;toggleFly(true);say('🪽 날개 반쪽 2개가 합쳐져 완전한 날개가 됐어요! 스페이스바를 누르고 있으면 날아요')}
+return r};
 cam.position.set(-12,12,5);requestAnimationFrame(loop);
 </script><div id="pv"><div id="pvWin"><div id="pvHead"><span id="pvTitle"></span><button id="pvClose">닫기</button></div>
 <canvas id="pvView"></canvas><div id="pvSide"><div id="pvGrid"></div><div id="pvInfo"></div><button id="pvDo"></button></div></div></div>
