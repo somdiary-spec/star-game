@@ -40,7 +40,7 @@ body{-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-c
 <div class="box" id="tip"></div>
 <div id="flash"></div><canvas id="mini" width="110" height="110"></canvas><div class="box" id="hp"></div><div class="box panel" id="bag"></div><div class="box panel" id="map">어디로 갈까요?<br></div><div class="box panel" id="closet"></div><div class="box panel" id="store">옷 가게 (별로 사요)<br></div><div class="box panel" id="clinic">성형외과<br></div>
 <div class="pad" id="arrows" style="left:12px;grid-template-columns:repeat(3,52px)"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div>
-<div class="pad" style="right:12px;grid-template-columns:repeat(2,58px)"><button data-k="KeyF">공격</button><button data-k="KeyG">마법</button><button data-k="KeyI">가방</button><button data-k="KeyK">스킬</button><button data-k="KeyM">지도</button><button data-k="KeyE">E</button><button data-k="Space">점프</button><button id="pvBtn">꾸미기</button></div>
+<div class="pad" style="right:12px;grid-template-columns:repeat(2,58px)"><button data-k="KeyF">공격</button><button data-k="KeyG">마법</button><button data-k="KeyV" id="flyBtn" style="display:none">날기</button><button data-k="KeyI">가방</button><button data-k="KeyK">스킬</button><button data-k="KeyM">지도</button><button data-k="KeyE">E</button><button data-k="Space">점프</button><button id="pvBtn">꾸미기</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -126,7 +126,7 @@ const draw=()=>{g.fillStyle='#fff';g.fillRect(0,0,512,128);g.fillStyle='#43325c'
 mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:tex}),x,4.15,z+2.1);walls.push([x,z,3.4,2.4])}
 shopFront(3,8,'#ffe6a3','#ff8a5c','옷 가게');shopFront(-12,8,'#e6f4ff','#4fb8e8','성형외과');
 const stars=[[-12,-14],[-8,-7],[-18,-5],[0,-7],[8,0],[8,7],[15,-8],[22,-12],[8,-16],[-4,-13],[-22,0],[20,0],[-16,8],[-4,9],[3,14],[18,8],[-24,17],[12,18],[27,8],[-10,21]].map(([x,z],i)=>mesh(starG,starM,x,i%4==3?3:1.1,z));
-let got=0,spent=0;let pname='';const show=()=>$('score').textContent=(pname?pname+'　':'')+'⭐ '+(got-spent);show();
+let got=0,spent=0;let pname='';const show=()=>$('score').textContent=(pname?pname+'　':'')+'⭐ '+(got-spent)+(typeof giftN!='undefined'?'　🎁'+giftN+'/120':'');show();
 
 // 조작
 const keys={};let vy=0,driving=false,open=false,wob=0,t=0;
@@ -286,7 +286,7 @@ let spinAt=0,healAt=0;
 function spin(){if(lv<3||t<spinAt)return say(lv<3?'Lv.3에 열려요':'아직 준비 중');spinAt=t+5;swing=.3;ring('#ffd23f',me.position,14);tone(200,900,.3,'sawtooth',.2);around(6).forEach(s=>hurtSlime(s,weapon.atk+lv*2))}
 function heal(){if(lv<5||t<healAt)return say(lv<5?'Lv.5에 열려요':'아직 준비 중');healAt=t+15;hp=80+lv*20;ring('#5dff8a',me.position,5);say('체력 회복!')}
 function skills(){grid('SKILL　Lv.'+lv+'　(✔ 기본 마법)',[...inv.filter(a=>a.type=='m').map(a=>({label:a.i+' '+a.n+(a===spell?' ✔':''),fn(){spell=a;skills()}})),{label:'🌀 회전 베기 (R)'+(lv<3?' Lv.3':''),fn:spin},{label:'💚 치유 (H)'+(lv<5?' Lv.5':''),fn:heal},{label:'처음부터 하기',fn:()=>grid('저장을 지울까요?',[{label:'지우기',fn(){wiped=true;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}],1)}],1)}
-hit=function(k){const shown=$('bag').style.display=='block';if(k=='KeyI')return shown?$('bag').style.display='none':showBag();if(k=='KeyK')return skills();if(driving===boat&&k=='KeyF')return fish();if(driving)return;if(k=='KeyR')return spin();if(k=='KeyH')return heal();const magic=k=='KeyG';if(k!='KeyF'&&!magic)return;if(magic&&!spell)return say('마법 상점에서 마법을 먼저 사요');if(t<cool)return;cool=t+(magic?1:.4);swing=.3;tone(magic?500:260,magic?1400:120,magic?.3:.12,magic?'sine':'triangle',.15);const s=around(magic?16:4)[0];const key=magic?spell.n:weapon.n;if(!s){if(!magic)FX[key](me.position);return}FX[key](s.g.position);tone(180,40,.18,'sawtooth',.3);hurtSlime(s,(magic?spell.atk:weapon.atk)+lv*2)};
+hit=function(k){const shown=$('bag').style.display=='block';if(k=='KeyI')return shown?$('bag').style.display='none':showBag();if(k=='KeyK')return skills();if(k=='KeyV')return toggleFly();if(driving===boat&&k=='KeyF')return fish();if(driving)return;if(k=='KeyR')return spin();if(k=='KeyH')return heal();const magic=k=='KeyG';if(k!='KeyF'&&!magic)return;if(magic&&!spell)return say('마법 상점에서 마법을 먼저 사요');if(t<cool)return;cool=t+(magic?1:.4);swing=.3;tone(magic?500:260,magic?1400:120,magic?.3:.12,magic?'sine':'triangle',.15);const s=around(magic?16:4)[0];const key=magic?spell.n:weapon.n;if(!s){if(!magic)FX[key](me.position);return}FX[key](s.g.position);tone(180,40,.18,'sawtooth',.3);hurtSlime(s,(magic?spell.atk:weapon.atk)+lv*2)};
 // 퀘스트
 const Q=[['촌장','mine','광석 캐기',-5,13],['광산 대장','kill','슬라임 잡기',-286,-155],['배달 반장','job','알바 끝내기',-38,8]].map(([name,kind,text,x,z],i)=>{const g=group(x,0,z);cyl(.4,.6,1.2,['#7c4dff','#d9534f','#2e8b57'][i],0,.8,0,g);ball(.55,'#ffdcc2',0,1.85,0,g);cyl(.3,.6,.35,'#43325c',0,2.35,0,g);[-.18,.18].forEach(a=>ball(.08,'#2b1d3a',a,1.9,.51,g));const q={name,kind,text,x,z,on:false,base:0,round:0};const mk=c=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const d=cv.getContext('2d');d.font='bold 60px sans-serif';d.textAlign='center';d.lineWidth=8;d.strokeText(c,32,54);d.fillStyle='#ffd23f';d.fillText(c,32,54);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));s.position.y=3.5;s.scale.set(1.6,1.6,1);g.add(s);return s};q.a=mk('?');q.b=mk('!');walls.push([x,z,.9,.9]);
 places['q'+i]={name:name+' (퀘스트)',x,z,use(){const need=3+q.round,have=stats[kind]-q.base;if(!q.on)return grid(name+': '+text+' '+need+'번 해줄래? 보상 ⭐'+(10+q.round*5)+'와 선물',[{label:'수락하기',fn(){q.on=true;q.base=stats[kind];$('bag').style.display='none'}}],1);if(have<need)return say(name+': '+text+' '+have+' / '+need);pay(10+q.round*5);gain(30);const gifts=[{i:'🧪',n:'체력 물약',type:'p'},{i:'🔮',n:'마법 구슬',sell:12},{i:'💎',n:'보석 선물',sell:6}];const got2=[gifts[0],gifts[1+q.round%2]].filter(a=>give({...a}));const free=Object.keys(C).find(n=>!owned[n]);if(free&&q.round%2==0)owned[free]=1;q.on=false;q.round++;say('완료! ⭐와 '+got2.map(a=>a.n).join(', ')+(free&&q.round%2?', '+free:'')+' 받음')}};go('❓ '+name,x,z+3);return q});
@@ -298,9 +298,9 @@ mc.clearRect(0,0,110,110);mc.font='bold 17px sans-serif';mc.textAlign='center';f
 // 저장
 const KEY='mallang-save';let wiped=false;
 let cloud=null,cloudAt=0;
-function snap(){const p=(driving||me).position;return{got,spent,eaten:stars.map(s=>!s.visible),inv,w:inv.indexOf(weapon),m:inv.indexOf(spell),hasPick,owned,worn:Object.keys(worn),boy:shorts.visible,shirt:shirtM.color.getHex(),hair:hairM.color.getHex(),hat:hats.findIndex(h=>h.visible),big:me.scale.x,xp,lv,hp,x:p.x,z:p.z,stats,q:Q.map(q=>[q.on,q.base,q.round]),house:typeof hIdx=='undefined'?-1:hIdx}}
+function snap(){const p=(driving||me).position;return{got,spent,eaten:stars.map(s=>!s.visible),inv,w:inv.indexOf(weapon),m:inv.indexOf(spell),hasPick,owned,worn:Object.keys(worn),boy:shorts.visible,shirt:shirtM.color.getHex(),hair:hairM.color.getHex(),hat:hats.findIndex(h=>h.visible),big:me.scale.x,xp,lv,hp,x:p.x,z:p.z,stats,q:Q.map(q=>[q.on,q.base,q.round]),house:typeof hIdx=='undefined'?-1:hIdx,gift:typeof giftGot=='undefined'?[]:giftGot,fly:typeof flyOwned=='undefined'?false:flyOwned}}
 function save(force){if(wiped)return;try{const j=JSON.stringify(snap());localStorage.setItem(KEY,j);if(cloud&&(force===true||t>cloudAt)){cloudAt=t+8;cloud.set(j).catch(()=>{})}}catch(e){}}
-function applyData(d,late){if(!d)return;inv.length=0;for(const k of Object.keys(worn))wear(k,false);got=d.got;spent=d.spent;d.eaten.forEach((e,i)=>stars[i].visible=!e);inv.push(...d.inv);weapon={n:'맨손',atk:8};spell=null;if(inv[d.w])weapon=inv[d.w];if(inv[d.m])spell=inv[d.m];if(d.hasPick){hasPick=true;S.remove(floorPick);delete places.pickaxe}Object.assign(owned,d.owned);d.worn.forEach(n=>wear(n,true));gender(0,d.boy?1:0);shirtM.color.setHex(d.shirt);hairM.color.setHex(d.hair);hat(d.hat);me.scale.setScalar(d.big===true?3:d.big||1);xp=d.xp;lv=d.lv;hp=d.hp;me.position.set(d.x,0,d.z);Object.assign(stats,d.stats);d.q.forEach(([a,b,c],i)=>Object.assign(Q[i],{on:a,base:b,round:c}));hold();show();if(late&&d.house>=0&&PLOTS[d.house])buildHouse(d.house,true)}
+function applyData(d,late){if(!d)return;inv.length=0;for(const k of Object.keys(worn))wear(k,false);got=d.got;spent=d.spent;d.eaten.forEach((e,i)=>stars[i].visible=!e);inv.push(...d.inv);weapon={n:'맨손',atk:8};spell=null;if(inv[d.w])weapon=inv[d.w];if(inv[d.m])spell=inv[d.m];if(d.hasPick){hasPick=true;S.remove(floorPick);delete places.pickaxe}Object.assign(owned,d.owned);d.worn.forEach(n=>wear(n,true));gender(0,d.boy?1:0);shirtM.color.setHex(d.shirt);hairM.color.setHex(d.hair);hat(d.hat);me.scale.setScalar(d.big===true?3:d.big||1);xp=d.xp;lv=d.lv;hp=d.hp;me.position.set(d.x,0,d.z);Object.assign(stats,d.stats);d.q.forEach(([a,b,c],i)=>Object.assign(Q[i],{on:a,base:b,round:c}));window.__gift=d.gift;window.__fly=d.fly;if(giftsReady)afterLoad();hold();show();if(late&&d.house>=0&&PLOTS[d.house])buildHouse(d.house,true)}
 try{applyData(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 hold();setInterval(save,2000);addEventListener('pagehide',()=>save(true));
 // ===== 확장: 방송국, 집, 사냥터, 자연, 우주 =====
@@ -366,6 +366,39 @@ aud.forEach((g,i)=>g.position.y=Math.abs(Math.sin(t*4+i))*(t<cheer?.8:.1));
 if(driving===boat){if(inW(boat.position.x,boat.position.z,1.5))lb.copy(boat.position);else boat.position.copy(lb)}else if(!driving&&me.scale.x<10&&me.position.x<2000){if(inW(me.position.x,me.position.z,0))me.position.copy(lf);else lf.copy(me.position)}
 if(myHouse)myHouse.rm.opacity=Math.abs(p.x-myHouse.px)<10&&Math.abs(p.z-myHouse.pz)<7?.08:1;
 const r=extra1(dt);if(p.x>2000){S.background.set('#05061a');S.fog.color.set('#05061a')}return r};
+// ===== 학교, 선물 상자, 날개옷 =====
+var giftN=0,giftGot=[],flyOwned=false,flyOn=false,giftsReady=false;
+const SX=-55,SZ=35;
+box(20,6,8,'#ffe9a8',SX,3,SZ);box(21,.6,9,'#e8607a',SX,6.3,SZ);box(4,9,4,'#ffd0a0',SX+6,4.5,SZ);ball(1.2,'#fff',SX+6,9.6,SZ+2.1).scale.z=.2;box(2,3,.2,'#7a5a8c',SX,1.5,SZ+4.05);
+[-7,-4,4].forEach(x=>box(2,1.6,.2,'#bfe6ff',SX+x,3.6,SZ+4.05));
+{const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d'),tx=new THREE.CanvasTexture(cv),dr=()=>{g.fillStyle='#fff';g.fillRect(0,0,512,128);g.fillStyle='#43325c';g.font='80px Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('말랑 학교',256,68);tx.needsUpdate=true};dr();document.fonts.ready.then(dr);mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tx}),SX,7.4,SZ+4.2)}
+walls.push([SX,SZ,10.8,4.5],[SX+6,SZ,2.5,2.5]);box(30,.05,14,'#e9d4a8',SX,.03,SZ+12);cyl(.1,.1,6,'#ccc',SX-12,3,SZ+8);box(2.2,1.4,.1,'#fff',SX-11,5.2,SZ+8);
+const teacher=person(SX,SZ+6,'#43325c','#2b2438');walls.push([SX,SZ+6,1,1]);
+const SQ=QZ.concat([['7×8은?',['54','56','64'],1],['우리나라 국기 이름은?',['태극기','무궁화','한글'],0],['한 주는 며칠일까요?',['5','6','7'],2],['태양계에서 가장 큰 행성은?',['지구','목성','화성'],1]]);
+function lesson(n=0,okc=0){const q=pick(SQ);grid('🏫 수업 '+(n+1)+'/3  '+q[0],q[1].map((o,k)=>({label:o,fn(){const ok=k==q[2];if(ok){pay(2);gain(15);tone(660,1320,.3,'triangle',.2)}else tone(200,80,.4,'sawtooth',.2);say(ok?'정답! 경험치 +15, ⭐+2':'아쉬워요! 정답은 '+q[1][q[2]]);if(n<2)return lesson(n+1,okc+ok);say('수업 끝! '+(okc+ok)+'/3 정답');$('bag').style.display='none'}})),1)}
+places.school={name:'선생님 수업',x:SX,z:SZ+8.5,use:()=>{say('선생님: 수업을 시작할게요!');lesson()}};go('🏫 학교',SX,SZ+10);
+// 선물 상자 120개
+const GS=[],rr=(a,b)=>a+Math.random()*(b-a),okf=(x,z)=>!(Math.abs(x)<80&&Math.abs(z)<62)&&!(x>-490&&x<-105&&z>-450&&z<-145)&&!(x>40&&x<345&&z>-135&&z<315)&&Math.abs(z)>9;
+for(let i=0;i<40;i++){const c=pk(open_);GS.push([c[0]+rnd(1.6),c[1]+rnd(1.6)])}
+for(let i=0;i<20;i++)GS.push([MX+rnd(130),rnd(130)]);
+for(let i=0;i<15;i++){const z=pk(ZZ),a=rr(0,6.28),r=rr(20,27);GS.push([z.x+Math.cos(a)*r,z.z+Math.sin(a)*r])}
+[[270,110,16],[330,120,18],[345,10,14],[245,95,12],[270,110,16],[330,120,18],[345,10,14],[245,95,12],[300,125,10],[250,60,8]].forEach(([x,z,r])=>GS.push([x+rr(-1,1)*r*1.2,z+r*1.2]));
+for(let i=0;i<10;i++)GS.push([rr(105,320),rr(140,290)]);
+while(GS.length<120){const x=rr(-700,700),z=rr(-500,500);if(okf(x,z))GS.push([x,z])}
+const gm=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,1.1,1.1),mat('#ff6fa8'),120),gr=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,1.2,.25),mat('#ffd23f'),120),gd=new THREE.Object3D();gm.frustumCulled=gr.frustumCulled=false;gm.castShadow=true;S.add(gm,gr);
+function setGift(i){const on=!giftGot[i];gd.position.set(GS[i][0],.6,GS[i][1]);gd.scale.setScalar(on?1:0);gd.updateMatrix();gm.setMatrixAt(i,gd.matrix);gr.setMatrixAt(i,gd.matrix);gm.instanceMatrix.needsUpdate=gr.instanceMatrix.needsUpdate=true}
+const POOL=[[3,'🌟','별 꾸러미','pay',20],[2,'💰','별 가방','pay',50],[3,'🔮','마법 구슬','sell',12],[3,'🧪','체력 물약','p'],[2,'👑','별조각 왕관','sell',60],[2,'🌈','무지개 깃털','sell',40],[1,'🐉','용의 비늘','sell',80],[2,'🍰','케이크','f']];
+function openGift(i){giftGot[i]=true;giftN=giftGot.filter(Boolean).length;setGift(i);tone(700,1500,.4,'triangle',.2);let r=Math.random()*POOL.reduce((a,b)=>a+b[0],0);const[,ic,n,kind,v]=POOL.find(x=>(r-=x[0])<0)||POOL[0];
+if(kind=='pay')pay(v);else if(kind=='sell'){if(!give({i:ic,n,sell:v}))pay(v)}else if(kind=='p'){if(!give({i:ic,n,type:'p'}))pay(10)}else if(!give({i:ic,n,type:'f',sell:0}))pay(5);
+say('🎁 '+ic+' '+n+(kind=='pay'?' ⭐+'+v:'')+' ('+giftN+'/120)');if(giftN%20==0){pay(100);say('🎁 '+giftN+'개 달성! 보너스 ⭐+100')}if(giftN>=120&&!flyOwned){flyOwned=true;toggleFly(true);say('🎉 선물 120개! 날개옷을 받았어요! 스페이스바를 누르면 날아요')}show()}
+// 날개옷
+const fsuit=group(0,0,0,body);[-1,1].forEach(a=>{const w=ball(.9,'#fff',a*.9,1.5,-.4,fsuit);w.scale.set(.25,1.3,.6);w.rotation.z=a*.3;const w2=ball(.5,'#ffe9a8',a*1.3,1.2,-.45,fsuit);w2.scale.set(.2,1,.5)});cyl(.4,.4,.1,'#ffd23f',0,.7,0,fsuit);fsuit.visible=false;
+function toggleFly(on){if(!flyOwned)return say('🎁 선물 상자를 120개 모으면 날개옷을 받아요 ('+giftN+'/120)');flyOn=on===true?true:!flyOn;fsuit.visible=flyOn;$('flyBtn').style.display='block';say(flyOn?'🪽 날개옷을 입었어요! 스페이스바를 누르고 있으면 날아요':'날개옷을 벗었어요')}
+function afterLoad(){giftGot=window.__gift||[];for(let i=0;i<120;i++)setGift(i);giftN=giftGot.filter(Boolean).length;flyOwned=!!window.__fly;if(flyOwned)$('flyBtn').style.display='block';show()}
+for(let i=0;i<120;i++)setGift(i);giftsReady=true;afterLoad();
+const extra2=extra;extra=function(dt){const p=(driving||me).position;if(p.y<6)for(let i=0;i<120;i++)if(!giftGot[i]&&Math.abs(p.x-GS[i][0])<2&&Math.abs(p.z-GS[i][1])<2)openGift(i);
+if(flyOn&&!driving){if(keys.Space&&!open){me.position.y=Math.min(60,me.position.y+16*dt);vy=0}else if(me.position.y>0)vy=Math.max(vy,-5)}
+return extra2(dt)};
 // 함께하기: config.js가 있을 때만 켜짐
 const load=(src,ok)=>{const s=document.createElement('script');s.src=src;s.onload=ok;document.body.appendChild(s)};
 load('config.js',()=>{const F='https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-';load(F+'app-compat.js',()=>load(F+'auth-compat.js',()=>load(F+'database-compat.js',login)))});
@@ -394,7 +427,7 @@ const ph=t%14,sig=ph<6?2:ph<8?1:0;lamps.forEach(l=>l.forEach((b,i)=>b.material.c
 const who=driving||me;
 let dx=(keys.ArrowRight||0)-(keys.ArrowLeft||0),dz=(keys.ArrowDown||0)-(keys.ArrowUp||0);if(open)dx=dz=0;
 const moving=dx||dz;
-if(moving){const n=Math.hypot(dx,dz),v=(driving?driving.userData.v:me.scale.x>10?60:me.scale.x<.5?.6:6)*dt;who.position.x+=dx/n*v;who.position.z+=dz/n*v;
+if(moving){const n=Math.hypot(dx,dz),v=(driving?driving.userData.v:me.scale.x>10?60:me.scale.x<.5?.6:flyOn&&me.position.y>1?14:6)*dt;who.position.x+=dx/n*v;who.position.z+=dz/n*v;
 let diff=Math.atan2(dx,dz)-who.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));who.rotation.y+=diff*Math.min(1,dt*10);wob+=dt*11}
 if(who.position.y<5&&(driving||me.scale.x<10))collide(who.position,driving?1:0);
 if(driving&&driving.userData.fly){const u=driving.userData;driving.position.y=Math.max(0,Math.min(40,driving.position.y+(keys.Space?12:-6)*dt));u.spin.rotation[u.axis]+=dt*25}
